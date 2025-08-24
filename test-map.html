@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Maps API 테스트 페이지 - 서울시청</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .status-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .status-item {
+            margin: 10px 0;
+            padding: 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        #map {
+            width: 100%;
+            height: 500px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            background-color: #e5e5e5;
+            background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="50" font-size="16" text-anchor="middle" x="50" fill="%23999">지도 로딩 중...</text></svg>');
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        
+        .test-info {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .coordinates {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+        }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Google Maps API 테스트 페이지</h1>
+        
+        <div class="status-panel">
+            <h3>📊 상태 모니터링</h3>
+            <div id="status-container">
+                <div class="status-item status-info">
+                    <span class="loading-spinner"></span>
+                    Google Maps API 로딩 중...
+                </div>
+            </div>
+        </div>
+        
+        <div id="map"></div>
+        
+        <div class="test-info">
+            <h3>🎯 테스트 정보</h3>
+            <p><strong>테스트 위치:</strong> 서울시청</p>
+            <div class="coordinates">
+                <strong>좌표:</strong> 37.5665°N, 126.9780°E
+            </div>
+            
+            <h4>🔧 테스트 기능</h4>
+            <button onclick="testMapInteraction()" id="test-interaction-btn" disabled>
+                지도 상호작용 테스트
+            </button>
+            <button onclick="testGeocoding()" id="test-geocoding-btn" disabled>
+                지오코딩 테스트
+            </button>
+            <button onclick="testMarker()" id="test-marker-btn" disabled>
+                마커 테스트
+            </button>
+            <button onclick="refreshMap()" id="refresh-btn">
+                지도 새로고침
+            </button>
+            
+            <h4>📋 테스트 결과</h4>
+            <div id="test-results"></div>
+        </div>
+    </div>
+
+    <script>
+        // 서울시청 좌표
+        const SEOUL_CITY_HALL = { lat: 37.5665, lng: 126.9780 };
+        
+        let map;
+        let marker;
+        let geocoder;
+        let loadStartTime = performance.now();
+        
+        // 상태 업데이트 함수
+        function updateStatus(message, type = 'info') {
+            const container = document.getElementById('status-container');
+            const timestamp = new Date().toLocaleTimeString('ko-KR');
+            
+            const statusElement = document.createElement('div');
+            statusElement.className = `status-item status-${type}`;
+            statusElement.innerHTML = `[${timestamp}] ${message}`;
+            
+            container.appendChild(statusElement);
+            
+            // 최대 10개 상태 메시지만 유지
+            const statusItems = container.querySelectorAll('.status-item');
+            if (statusItems.length > 10) {
+                statusItems[0].remove();
+            }
+            
+            console.log(`[Google Maps Test] ${message}`);
+        }
+        
+        // Google Maps 초기화 함수
+        function initMap() {
+            const loadTime = performance.now() - loadStartTime;
+            updateStatus(`Google Maps API 로드 완료 (${Math.round(loadTime)}ms)`, 'success');
+            
+            try {
+                // 지도 생성
+                map = new google.maps.Map(document.getElementById('map'), {
+                    zoom: 16,
+                    center: SEOUL_CITY_HALL,
+                    mapTypeId: google.maps.MapTypeId.ROADMAP,
+                    streetViewControl: true,
+                    fullscreenControl: true,
+                    mapTypeControl: true,
+                    zoomControl: true
+                });
+                
+                updateStatus('지도 인스턴스 생성 완료', 'success');
+                
+                // 마커 생성
+                marker = new google.maps.Marker({
+                    position: SEOUL_CITY_HALL,
+                    map: map,
+                    title: '서울시청',
+                    animation: google.maps.Animation.DROP
+                });
+                
+                // 정보창 생성
+                const infoWindow = new google.maps.InfoWindow({
+                    content: `
+                        <div style="padding: 10px;">
+                            <h4>🏛️ 서울특별시청</h4>
+                            <p>주소: 서울특별시 중구 태평로1가 31</p>
+                            <p>좌표: ${SEOUL_CITY_HALL.lat}, ${SEOUL_CITY_HALL.lng}</p>
+                            <p>Google Maps API 테스트 위치입니다.</p>
+                        </div>
+                    `
+                });
+                
+                marker.addListener('click', () => {
+                    infoWindow.open(map, marker);
+                    updateStatus('마커 클릭 - 정보창 표시', 'info');
+                });
+                
+                // 지오코더 초기화
+                geocoder = new google.maps.Geocoder();
+                
+                // 지도 이벤트 리스너
+                map.addListener('click', (event) => {
+                    const lat = event.latLng.lat().toFixed(6);
+                    const lng = event.latLng.lng().toFixed(6);
+                    updateStatus(`지도 클릭: ${lat}, ${lng}`, 'info');
+                });
+                
+                map.addListener('zoom_changed', () => {
+                    updateStatus(`줌 레벨 변경: ${map.getZoom()}`, 'info');
+                });
+                
+                updateStatus('모든 지도 구성요소 초기화 완료', 'success');
+                
+                // 버튼 활성화
+                enableTestButtons();
+                
+            } catch (error) {
+                updateStatus(`지도 초기화 오류: ${error.message}`, 'error');
+                console.error('Map initialization error:', error);
+            }
+        }
+        
+        // 테스트 버튼 활성화
+        function enableTestButtons() {
+            document.getElementById('test-interaction-btn').disabled = false;
+            document.getElementById('test-geocoding-btn').disabled = false;
+            document.getElementById('test-marker-btn').disabled = false;
+        }
+        
+        // 지도 상호작용 테스트
+        function testMapInteraction() {
+            if (!map) {
+                addTestResult('지도 상호작용 테스트', '실패 - 지도가 초기화되지 않음', 'error');
+                return;
+            }
+            
+            updateStatus('지도 상호작용 테스트 시작', 'info');
+            
+            // 줌 인
+            map.setZoom(18);
+            setTimeout(() => {
+                // 줌 아웃
+                map.setZoom(14);
+                setTimeout(() => {
+                    // 원래 줌으로 복귀
+                    map.setZoom(16);
+                    addTestResult('지도 상호작용 테스트', '성공 - 줌 인/아웃 정상 작동', 'success');
+                    updateStatus('지도 상호작용 테스트 완료', 'success');
+                }, 1000);
+            }, 1000);
+        }
+        
+        // 지오코딩 테스트
+        function testGeocoding() {
+            if (!geocoder) {
+                addTestResult('지오코딩 테스트', '실패 - 지오코더가 초기화되지 않음', 'error');
+                return;
+            }
+            
+            updateStatus('지오코딩 테스트 시작', 'info');
+            
+            geocoder.geocode({ 
+                location: SEOUL_CITY_HALL 
+            }, (results, status) => {
+                if (status === 'OK') {
+                    if (results[0]) {
+                        const address = results[0].formatted_address;
+                        addTestResult('지오코딩 테스트', `성공 - 주소: ${address}`, 'success');
+                        updateStatus('지오코딩 테스트 완료', 'success');
+                    } else {
+                        addTestResult('지오코딩 테스트', '실패 - 결과 없음', 'warning');
+                    }
+                } else {
+                    addTestResult('지오코딩 테스트', `실패 - 상태: ${status}`, 'error');
+                }
+            });
+        }
+        
+        // 마커 테스트
+        function testMarker() {
+            if (!map) {
+                addTestResult('마커 테스트', '실패 - 지도가 초기화되지 않음', 'error');
+                return;
+            }
+            
+            updateStatus('마커 애니메이션 테스트 시작', 'info');
+            
+            // 마커 바운스 애니메이션
+            marker.setAnimation(google.maps.Animation.BOUNCE);
+            
+            setTimeout(() => {
+                marker.setAnimation(null);
+                addTestResult('마커 테스트', '성공 - 마커 애니메이션 정상 작동', 'success');
+                updateStatus('마커 테스트 완료', 'success');
+            }, 3000);
+        }
+        
+        // 지도 새로고침
+        function refreshMap() {
+            updateStatus('지도 새로고침 시작', 'info');
+            
+            if (map) {
+                map.setCenter(SEOUL_CITY_HALL);
+                map.setZoom(16);
+                updateStatus('지도 새로고침 완료', 'success');
+            } else {
+                updateStatus('지도 새로고침 실패 - 지도가 초기화되지 않음', 'error');
+            }
+        }
+        
+        // 테스트 결과 추가
+        function addTestResult(testName, result, type) {
+            const container = document.getElementById('test-results');
+            const timestamp = new Date().toLocaleTimeString('ko-KR');
+            
+            const resultElement = document.createElement('div');
+            resultElement.className = `status-item status-${type}`;
+            resultElement.innerHTML = `[${timestamp}] <strong>${testName}:</strong> ${result}`;
+            
+            container.appendChild(resultElement);
+        }
+        
+        // API 로딩 오류 핸들러
+        function handleGoogleMapsError() {
+            updateStatus('Google Maps API 로딩 실패', 'error');
+            updateStatus('API 키를 확인하거나 네트워크 연결을 점검하세요', 'warning');
+            
+            const mapElement = document.getElementById('map');
+            mapElement.innerHTML = `
+                <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #721c24; font-weight: bold;">
+                    ❌ Google Maps API 로딩 실패<br>
+                    API 키 또는 네트워크 연결을 확인하세요
+                </div>
+            `;
+        }
+        
+        // 페이지 로드 시 초기화
+        window.addEventListener('load', () => {
+            updateStatus('페이지 로드 완료, Google Maps API 대기 중', 'info');
+            loadStartTime = performance.now();
+        });
+        
+        // Google Maps API 오류 처리를 위한 전역 함수
+        window.gm_authFailure = function() {
+            handleGoogleMapsError();
+            updateStatus('인증 실패 - API 키가 유효하지 않습니다', 'error');
+        };
+        
+        // 전역 스코프에 initMap 함수 노출
+        window.initMap = initMap;
+        
+        console.log('Google Maps 테스트 페이지 초기화 완료');
+    </script>
+    
+    <!-- Google Maps JavaScript API -->
+    <script async defer 
+            src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFyGJ4daGOvtsHoIRnRbyZtj887jpLosQ&callback=initMap&libraries=geometry"
+            onerror="handleGoogleMapsError()">
+    </script>
+</body>
+</html>

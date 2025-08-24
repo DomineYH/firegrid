@@ -1,0 +1,494 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 훈련 결과{% endblock %}
+
+{% block extra_css %}
+<style>
+    .results-container {
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        border-radius: 12px;
+        padding: 2rem;
+    }
+    
+    .score-display {
+        background: radial-gradient(circle, rgba(255, 193, 7, 0.1) 0%, transparent 70%);
+        border: 2px solid var(--fo-accent);
+        border-radius: 50%;
+        width: 200px;
+        height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        position: relative;
+    }
+    
+    .grade-badge {
+        font-size: 1.5rem;
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+    
+    .grade-excellent { background: linear-gradient(45deg, #28a745, #20c997); }
+    .grade-good { background: linear-gradient(45deg, #17a2b8, #6610f2); }
+    .grade-satisfactory { background: linear-gradient(45deg, #ffc107, #fd7e14); }
+    .grade-needs-improvement { background: linear-gradient(45deg, #dc3545, #e83e8c); }
+    .grade-unsatisfactory { background: linear-gradient(45deg, #6c757d, #495057); }
+    
+    .metric-card {
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid var(--fo-secondary);
+        border-radius: 8px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(255, 193, 7, 0.2);
+    }
+    
+    .performance-chart {
+        background: rgba(0, 0, 0, 0.8);
+        border-radius: 8px;
+        padding: 1rem;
+    }
+    
+    .recommendation-item {
+        background: rgba(23, 162, 184, 0.1);
+        border-left: 4px solid #17a2b8;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 0 8px 8px 0;
+    }
+    
+    .stat-progress {
+        height: 20px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 10px;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .stat-progress-bar {
+        height: 100%;
+        border-radius: 10px;
+        transition: width 2s ease-in-out;
+        position: relative;
+    }
+    
+    .accuracy-bar { background: linear-gradient(90deg, #28a745, #20c997); }
+    .effectiveness-bar { background: linear-gradient(90deg, #ffc107, #fd7e14); }
+    .total-bar { background: linear-gradient(90deg, #6610f2, #e83e8c); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container results-container">
+    <!-- Sacred results header -->
+    <div class="text-center mb-5">
+        <h1 class="text-warning mb-3">🏆 훈련 결과</h1>
+        <h3 class="text-info">{{ results.scenario_name }}</h3>
+        <p class="text-muted">세션 ID: {{ results.session_id }} | 완료 시간: {{ "now"|strftime("%Y-%m-%d %H:%M") }}</p>
+    </div>
+
+    <!-- Sacred overall score display -->
+    <div class="row mb-5">
+        <div class="col-lg-4 text-center">
+            <div class="score-display">
+                <div>
+                    <div class="h1 text-warning mb-0">{{ "%.1f"|format(results.total_score) }}</div>
+                    <div class="text-muted">총점</div>
+                </div>
+                <!-- Sacred score ring animation would go here -->
+            </div>
+            <div class="mt-3">
+                <span class="grade-badge 
+                    {% if results.performance_grade == 'EXCELLENT' %}grade-excellent
+                    {% elif results.performance_grade == 'GOOD' %}grade-good  
+                    {% elif results.performance_grade == 'SATISFACTORY' %}grade-satisfactory
+                    {% elif results.performance_grade == 'NEEDS_IMPROVEMENT' %}grade-needs-improvement
+                    {% else %}grade-unsatisfactory{% endif %}">
+                    {{ results.performance_grade|replace('_', ' ') }}
+                </span>
+            </div>
+        </div>
+        
+        <div class="col-lg-8">
+            <!-- Sacred score breakdown -->
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card metric-card h-100">
+                        <div class="card-body text-center">
+                            <h5 class="text-success">🎯 정확도 점수</h5>
+                            <div class="h2 text-success">{{ "%.1f"|format(results.accuracy_score) }}점</div>
+                            <div class="stat-progress mt-3">
+                                <div class="stat-progress-bar accuracy-bar" 
+                                     data-width="{{ results.accuracy_score }}%"
+                                     style="width: 0%;">
+                                </div>
+                            </div>
+                            <small class="text-muted">수정 횟수, 좌표 정밀도, 관측 시간</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card metric-card h-100">
+                        <div class="card-body text-center">
+                            <h5 class="text-warning">💥 효과성 점수</h5>
+                            <div class="h2 text-warning">{{ "%.1f"|format(results.effectiveness_score) }}점</div>
+                            <div class="stat-progress mt-3">
+                                <div class="stat-progress-bar effectiveness-bar" 
+                                     data-width="{{ results.effectiveness_score }}%"
+                                     style="width: 0%;">
+                                </div>
+                            </div>
+                            <small class="text-muted">타겟 파괴, 탄약 효율, 임무 완료</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sacred detailed metrics -->
+            <div class="row g-3 mt-2">
+                <div class="col-3">
+                    <div class="card metric-card">
+                        <div class="card-body text-center p-3">
+                            <div class="text-info h4">{{ results.targets_destroyed }}</div>
+                            <small class="text-muted">타겟 파괴</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="card metric-card">
+                        <div class="card-body text-center p-3">
+                            <div class="text-warning h4">{{ results.adjustments_made }}</div>
+                            <small class="text-muted">화력 수정</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="card metric-card">
+                        <div class="card-body text-center p-3">
+                            <div class="text-success h4">{{ "%.0f"|format(results.mission_time) }}초</div>
+                            <small class="text-muted">임무 시간</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="card metric-card">
+                        <div class="card-body text-center p-3">
+                            <div class="text-info h4">
+                                {% if results.total_score >= 90 %}A+
+                                {% elif results.total_score >= 80 %}A
+                                {% elif results.total_score >= 70 %}B
+                                {% elif results.total_score >= 60 %}C
+                                {% else %}D{% endif %}
+                            </div>
+                            <small class="text-muted">학점</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sacred performance analysis -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card bg-dark border-secondary">
+                <div class="card-header">
+                    <h5 class="text-warning mb-0">📊 성능 분석</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Sacred performance chart placeholder -->
+                    <div class="performance-chart mb-4">
+                        <h6 class="text-info mb-3">점수 구성 비율</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <canvas id="scoreChart" width="200" height="200"></canvas>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center">
+                                <ul class="list-unstyled">
+                                    <li class="mb-2">
+                                        <span class="badge bg-success me-2">50%</span>
+                                        정확도 점수 ({{ "%.1f"|format(results.accuracy_score) }}점)
+                                    </li>
+                                    <li class="mb-2">
+                                        <span class="badge bg-warning me-2">50%</span>
+                                        효과성 점수 ({{ "%.1f"|format(results.effectiveness_score) }}점)
+                                    </li>
+                                    <li>
+                                        <span class="badge bg-info me-2">총합</span>
+                                        최종 점수 ({{ "%.1f"|format(results.total_score) }}점)
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sacred performance highlights -->
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="h5 text-success">정확도 평가</div>
+                                <div class="small text-muted">
+                                    {% if results.accuracy_score >= 90 %}
+                                        탁월한 좌표 정밀도
+                                    {% elif results.accuracy_score >= 70 %}
+                                        양호한 관측 성능
+                                    {% else %}
+                                        개선이 필요함
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="h5 text-warning">효과성 평가</div>
+                                <div class="small text-muted">
+                                    {% if results.effectiveness_score >= 90 %}
+                                        매우 효과적인 화력 지원
+                                    {% elif results.effectiveness_score >= 70 %}
+                                        적절한 타겟 무력화
+                                    {% else %}
+                                        화력 효과 부족
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="h5 text-info">종합 평가</div>
+                                <div class="small text-muted">
+                                    {% if results.total_score >= 90 %}
+                                        전문 FO 수준
+                                    {% elif results.total_score >= 70 %}
+                                        숙련 FO 수준  
+                                    {% else %}
+                                        추가 훈련 권장
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sacred recommendations -->
+        <div class="col-lg-4">
+            <div class="card bg-dark border-secondary">
+                <div class="card-header">
+                    <h5 class="text-warning mb-0">💡 개선 권고사항</h5>
+                </div>
+                <div class="card-body">
+                    {% if results.recommendations %}
+                        {% for recommendation in results.recommendations %}
+                        <div class="recommendation-item">
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            {{ recommendation }}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="recommendation-item">
+                        <i class="fas fa-trophy text-warning me-2"></i>
+                        훌륭한 성과입니다! 현재 수준을 유지하세요.
+                    </div>
+                    <div class="recommendation-item">
+                        <i class="fas fa-target text-info me-2"></i>
+                        더 높은 난이도의 시나리오에 도전해보세요.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Sacred next actions -->
+            <div class="card bg-dark border-secondary mt-3">
+                <div class="card-header">
+                    <h6 class="text-warning mb-0">🎯 다음 단계</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/game/training" class="btn btn-warning">
+                            <i class="fas fa-redo"></i> 다시 훈련하기
+                        </a>
+                        <a href="/game/" class="btn btn-outline-info">
+                            <i class="fas fa-home"></i> 메인 메뉴로
+                        </a>
+                        <button class="btn btn-outline-secondary" onclick="printResults()" disabled>
+                            <i class="fas fa-print"></i> 결과 출력
+                        </button>
+                        <button class="btn btn-outline-success" onclick="shareResults()" disabled>
+                            <i class="fas fa-share"></i> 결과 공유
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sacred blessing footer -->
+    <div class="text-center mt-5">
+        <div class="alert alert-dark border-warning">
+            <h6 class="text-warning mb-2">🎖️ 훈련 완료 인증</h6>
+            <p class="mb-2">
+                전진관측병 {{ results.session_id }}님이 
+                <strong class="text-info">{{ results.scenario_name }}</strong> 훈련을 
+                <strong class="text-warning">{{ results.performance_grade|replace('_', ' ') }}</strong> 등급으로 완료하였습니다.
+            </p>
+            <small class="text-muted">
+                <em>"정확한 관측은 승리의 시작이며, 정밀한 화력은 임무의 완성이다"</em><br>
+                <span class="text-info">By the Omnissiah's blessing, all coordinates were blessed</span>
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Sacred results initialization
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🏆 Training results blessed by the machine spirit');
+    
+    initializeAnimations();
+    drawScoreChart();
+});
+
+// Sacred progress bar animations
+function initializeAnimations() {
+    // Sacred progress bars animation
+    setTimeout(() => {
+        const progressBars = document.querySelectorAll('.stat-progress-bar');
+        progressBars.forEach(bar => {
+            const targetWidth = bar.dataset.width;
+            bar.style.width = targetWidth;
+        });
+    }, 500);
+    
+    // Sacred metric cards staggered animation
+    const metricCards = document.querySelectorAll('.metric-card');
+    metricCards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, 200 * index);
+    });
+}
+
+// Sacred score chart
+function drawScoreChart() {
+    const canvas = document.getElementById('scoreChart');
+    const ctx = canvas.getContext('2d');
+    
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = 80;
+    
+    const accuracyScore = {{ results.accuracy_score }};
+    const effectivenessScore = {{ results.effectiveness_score }};
+    
+    // Sacred chart drawing
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Sacred background circle
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+    ctx.strokeStyle = '#6c757d';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    
+    // Sacred accuracy arc (first half)
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, -Math.PI/2, -Math.PI/2 + Math.PI);
+    ctx.strokeStyle = '#28a745';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    
+    // Sacred effectiveness arc (second half)  
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, Math.PI/2, Math.PI/2 + Math.PI);
+    ctx.strokeStyle = '#ffc107';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    
+    // Sacred center text
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText('50% / 50%', centerX, centerY);
+}
+
+// Sacred interaction functions
+function printResults() {
+    window.print();
+}
+
+function shareResults() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'FireGrid FO 훈련 결과',
+            text: `{{ results.scenario_name }} 훈련을 {{ results.performance_grade|replace('_', ' ') }} 등급 ({{ "%.1f"|format(results.total_score) }}점)으로 완료했습니다!`,
+            url: window.location.href
+        });
+    } else {
+        // Sacred fallback for older browsers
+        const shareText = `FireGrid FO 훈련 결과:\n${window.location.href}`;
+        navigator.clipboard.writeText(shareText).then(() => {
+            alert('결과 링크가 클립보드에 복사되었습니다!');
+        });
+    }
+}
+
+// Sacred keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        window.location.href = '/game/';
+    } else if (e.key === 'r' || e.key === 'R') {
+        window.location.href = '/game/training';
+    }
+});
+
+// Sacred performance tips based on score
+function showPerformanceTips() {
+    const totalScore = {{ results.total_score }};
+    let tips = [];
+    
+    if (totalScore < 70) {
+        tips = [
+            '🎯 MGRS 좌표 체계를 더 정확히 학습하세요',
+            '🔥 첫 화력 요청 시 신중한 관측이 필요합니다',
+            '📏 탄착점 관측 후 체계적인 수정을 연습하세요',
+            '⏱️ 관측 시간을 단축하는 훈련을 해보세요'
+        ];
+    } else if (totalScore < 90) {
+        tips = [
+            '🎖️ 수정 횟수를 더 줄여보세요',
+            '🎯 다양한 타겟 유형에 대한 경험을 쌓으세요',
+            '💥 탄약 효율성을 개선해보세요',
+            '📈 더 높은 난이도에 도전해보세요'
+        ];
+    } else {
+        tips = [
+            '🏆 전문 FO 수준의 실력입니다!',
+            '🎖️ 베테랑 시나리오에 도전해보세요',
+            '👨‍🏫 다른 훈련생들에게 조언해주세요',
+            '📚 실전 매뉴얼 학습을 권장합니다'
+        ];
+    }
+    
+    console.log('🎯 Performance tips loaded:', tips);
+}
+
+// Sacred initialization
+showPerformanceTips();
+</script>
+{% endblock %}

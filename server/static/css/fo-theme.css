@@ -1,0 +1,382 @@
+/**
+ * Sacred Forward Observer Theme for FireGrid FO Simulation
+ * Military-inspired styles blessed by the Omnissiah's tactical wisdom
+ */
+
+/* Sacred FO theme color variables (override base.html inline) */
+:root {
+    --fo-primary: #2c5530;
+    --fo-secondary: #4a7c59;
+    --fo-accent: #ff6b35;
+    --fo-background: #1a1a1a;
+    --fo-text: #e0e0e0;
+    --mgrs-color: #00ff00;
+    --target-color: #ff4444;
+    --impact-color: #ffaa00;
+    --friendly-color: #0088cc;
+    --danger-close-color: #ff0000;
+}
+
+/* Sacred tactical map styles */
+.tactical-map {
+    background: linear-gradient(135deg, #2a2a2a 0%, #1e1e1e 100%);
+    border: 2px solid var(--fo-secondary);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.map-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse at center,
+        transparent 30%,
+        rgba(44, 85, 48, 0.1) 70%,
+        rgba(44, 85, 48, 0.2) 100%
+    );
+}
+
+/* Sacred MGRS coordinate display */
+.mgrs-coordinate {
+    font-family: 'Courier New', monospace;
+    background: linear-gradient(135deg, 
+        rgba(0, 255, 0, 0.15) 0%, 
+        rgba(0, 255, 0, 0.05) 100%
+    );
+    border: 1px solid var(--mgrs-color);
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    color: var(--mgrs-color);
+    text-shadow: 0 0 4px rgba(0, 255, 0, 0.5);
+    font-weight: bold;
+    letter-spacing: 0.1em;
+}
+
+.mgrs-precision {
+    font-size: 0.85em;
+    opacity: 0.8;
+    margin-left: 0.5rem;
+}
+
+/* Sacred target observation elements */
+.target-observation {
+    background: linear-gradient(135deg,
+        rgba(255, 68, 68, 0.1) 0%,
+        rgba(255, 68, 68, 0.05) 100%
+    );
+    border-left: 4px solid var(--target-color);
+    padding: 1rem;
+    margin: 0.5rem 0;
+    border-radius: 0 6px 6px 0;
+}
+
+/* Sacred target markers on tactical map */
+.target-marker {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle,
+        var(--target-color) 0%,
+        rgba(255, 68, 68, 0.8) 50%,
+        rgba(255, 68, 68, 0.6) 100%
+    );
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    z-index: 10;
+    transform: translate(-50%, -50%);
+    cursor: crosshair;
+    box-shadow: 0 0 10px rgba(255, 68, 68, 0.7);
+    animation: target-pulse 2s ease-in-out infinite;
+}
+
+.target-marker:hover {
+    transform: translate(-50%, -50%) scale(1.2);
+    box-shadow: 0 0 15px rgba(255, 68, 68, 1);
+}
+
+@keyframes target-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+}
+
+.target-type {
+    color: var(--target-color);
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.target-confidence {
+    font-size: 0.9em;
+    opacity: 0.9;
+}
+
+/* Sacred fire mission elements */
+.fire-mission-panel {
+    background: linear-gradient(135deg,
+        rgba(74, 124, 89, 0.15) 0%,
+        rgba(74, 124, 89, 0.05) 100%
+    );
+    border: 1px solid var(--fo-secondary);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.fire-mission-header {
+    color: var(--fo-accent);
+    font-weight: bold;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(255, 107, 53, 0.3);
+}
+
+.call-for-fire {
+    font-family: 'Courier New', monospace;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    padding: 1rem;
+    color: var(--fo-text);
+    white-space: pre-line;
+}
+
+/* Sacred artillery impact indicators */
+.impact-marker {
+    color: var(--impact-color);
+    font-weight: bold;
+    text-shadow: 0 0 6px rgba(255, 170, 0, 0.7);
+    animation: impact-pulse 2s ease-in-out infinite;
+}
+
+@keyframes impact-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.1); }
+}
+
+.danger-close {
+    color: var(--danger-close-color);
+    font-weight: bold;
+    text-shadow: 0 0 6px rgba(255, 0, 0, 0.8);
+    animation: danger-blink 1s ease-in-out infinite;
+}
+
+@keyframes danger-blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0.5; }
+}
+
+/* Sacred FDC communication panel */
+.fdc-panel {
+    background: linear-gradient(135deg,
+        rgba(0, 136, 204, 0.1) 0%,
+        rgba(0, 136, 204, 0.05) 100%
+    );
+    border: 1px solid var(--friendly-color);
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+
+.fdc-message {
+    font-family: 'Courier New', monospace;
+    color: var(--friendly-color);
+    background: rgba(0, 0, 0, 0.2);
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    margin: 0.5rem 0;
+    border-left: 3px solid var(--friendly-color);
+}
+
+.fdc-timestamp {
+    font-size: 0.8em;
+    opacity: 0.7;
+    float: right;
+}
+
+/* Sacred performance scoring */
+.score-panel {
+    background: linear-gradient(135deg,
+        rgba(255, 107, 53, 0.1) 0%,
+        rgba(255, 107, 53, 0.05) 100%
+    );
+    border: 2px solid var(--fo-accent);
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.score-value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: var(--fo-accent);
+    text-shadow: 0 0 8px rgba(255, 107, 53, 0.5);
+}
+
+.score-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.score-metric {
+    padding: 0.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.score-label {
+    font-size: 0.9em;
+    opacity: 0.8;
+    margin-bottom: 0.5rem;
+}
+
+.score-number {
+    font-size: 1.2em;
+    font-weight: bold;
+    color: var(--fo-accent);
+}
+
+/* Sacred scenario briefing styles */
+.scenario-briefing {
+    background: linear-gradient(135deg,
+        rgba(44, 85, 48, 0.15) 0%,
+        rgba(44, 85, 48, 0.05) 100%
+    );
+    border: 1px solid var(--fo-primary);
+    border-radius: 8px;
+    padding: 2rem;
+    margin: 1rem 0;
+}
+
+.briefing-header {
+    color: var(--fo-primary);
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 1rem;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.briefing-section {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    border-left: 4px solid var(--fo-secondary);
+}
+
+.briefing-title {
+    color: var(--fo-secondary);
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+}
+
+/* Sacred responsive adjustments for mobile */
+@media (max-width: 768px) {
+    .tactical-map {
+        height: 300px;
+        border-width: 1px;
+    }
+    
+    .fire-mission-panel,
+    .scenario-briefing {
+        padding: 1rem;
+        margin: 0.5rem 0;
+    }
+    
+    .score-value {
+        font-size: 2rem;
+    }
+    
+    .score-breakdown {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+    
+    .mgrs-coordinate {
+        padding: 0.5rem;
+        font-size: 0.9em;
+    }
+}
+
+/* Sacred tactical button styles */
+.btn-tactical {
+    background: linear-gradient(135deg,
+        var(--fo-secondary) 0%,
+        var(--fo-primary) 100%
+    );
+    border: 2px solid var(--fo-secondary);
+    color: white;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.3s ease;
+}
+
+.btn-tactical:hover,
+.btn-tactical:focus {
+    background: linear-gradient(135deg,
+        var(--fo-primary) 0%,
+        var(--fo-secondary) 100%
+    );
+    border-color: var(--fo-accent);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.btn-fire-mission {
+    background-color: var(--fo-accent);
+    border-color: var(--fo-accent);
+    color: white;
+    animation: fire-ready-pulse 3s ease-in-out infinite;
+}
+
+@keyframes fire-ready-pulse {
+    0%, 100% { 
+        box-shadow: 0 0 0 0 rgba(255, 107, 53, 0.7); 
+    }
+    50% { 
+        box-shadow: 0 0 0 10px rgba(255, 107, 53, 0); 
+    }
+}
+
+/* Sacred training progress indicators */
+.progress-sacred {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar-sacred {
+    background: linear-gradient(90deg,
+        var(--fo-primary) 0%,
+        var(--fo-secondary) 50%,
+        var(--fo-accent) 100%
+    );
+    transition: width 0.6s ease;
+}
+
+/* Sacred blessing text */
+.omnissiah-blessing {
+    color: var(--fo-secondary);
+    font-style: italic;
+    font-size: 0.9em;
+    opacity: 0.8;
+    text-align: center;
+    margin: 1rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 1rem;
+}

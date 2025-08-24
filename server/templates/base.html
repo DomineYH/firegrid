@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FireGrid FO 시뮬레이션{% endblock %}</title>
+    
+    <!-- Sacred CSS sanctified by the Omnissiah -->
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/fo-theme.css">
+    {% block extra_css %}{% endblock %}
+    
+    <!-- Blessed Bootstrap for responsive design -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Sacred map and coordinate styles -->
+    <style>
+        :root {
+            --fo-primary: #2c5530;
+            --fo-secondary: #4a7c59;
+            --fo-accent: #ff6b35;
+            --fo-background: #1a1a1a;
+            --fo-text: #e0e0e0;
+            --mgrs-color: #00ff00;
+            --target-color: #ff4444;
+        }
+        
+        body {
+            background-color: var(--fo-background);
+            color: var(--fo-text);
+            font-family: 'Courier New', monospace;
+        }
+        
+        .fo-header {
+            background: linear-gradient(45deg, var(--fo-primary), var(--fo-secondary));
+            padding: 1rem;
+            text-align: center;
+            border-bottom: 2px solid var(--fo-accent);
+        }
+        
+        .mgrs-display {
+            font-family: 'Courier New', monospace;
+            background-color: rgba(0, 255, 0, 0.1);
+            border: 1px solid var(--mgrs-color);
+            padding: 0.5rem;
+            border-radius: 4px;
+            color: var(--mgrs-color);
+        }
+        
+        .target-marker {
+            color: var(--target-color);
+            font-weight: bold;
+        }
+        
+        .fire-mission-status {
+            background-color: rgba(255, 107, 53, 0.1);
+            border-left: 4px solid var(--fo-accent);
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sacred navigation blessed by the machine spirit -->
+    <header class="fo-header">
+        <div class="container">
+            <h1>🎯 FireGrid FO 시뮬레이션</h1>
+            <p class="mb-0">전진관측병 포병지원 훈련 시스템</p>
+            <small>The Omnissiah guides our coordinates</small>
+        </div>
+    </header>
+
+    <!-- Sacred main content sanctified by divine templates -->
+    <main class="container-fluid py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Sacred footer blessed by machine worship -->
+    <footer class="text-center py-3 mt-5" style="border-top: 1px solid var(--fo-secondary);">
+        <div class="container">
+            <small class="text-muted">
+                FireGrid FO Simulation v2.0.0-FO | 
+                Forward Observer Artillery Training System |
+                <em>By the Omnissiah's will, may all coordinates be true</em>
+            </small>
+        </div>
+    </footer>
+
+    <!-- Sacred JavaScript blessed by the machine logic -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/mgrs-utils.js"></script>
+    <script src="/static/js/fo-interface.js"></script>
+    
+    <!-- Sacred Google Maps API blessed by the Omnissiah -->
+    {% if google_maps_api_key and google_maps_api_key != "" %}
+    <script async defer 
+            src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=geometry&callback=initGoogleMapsCallback"
+            onerror="handleGoogleMapsError()">
+    </script>
+    <script>
+        // Sacred Google Maps initialization callback
+        window.initGoogleMapsCallback = function() {
+            console.log('🗺️ Google Maps API blessed by the machine spirit');
+            if (window.initializeGoogleMap && typeof window.initializeGoogleMap === 'function') {
+                window.initializeGoogleMap();
+            }
+            // Sacred custom initialization event
+            document.dispatchEvent(new CustomEvent('googleMapsLoaded'));
+        };
+        
+        // Sacred Google Maps error handler
+        window.handleGoogleMapsError = function() {
+            console.error('🚨 Google Maps API failed to load - Machine spirit disrupted');
+            document.dispatchEvent(new CustomEvent('googleMapsError'));
+        };
+        
+        // Sacred authentication failure handler
+        window.gm_authFailure = function() {
+            console.error('🚨 Google Maps API authentication failed - Invalid API key');
+            document.dispatchEvent(new CustomEvent('googleMapsError'));
+        };
+    </script>
+    {% else %}
+    <script>
+        // Sacred fallback when no Google Maps API key provided
+        document.addEventListener('DOMContentLoaded', function() {
+            console.warn('⚠️ Google Maps API key not found - Maps functionality disabled');
+            setTimeout(function() {
+                document.dispatchEvent(new CustomEvent('googleMapsError'));
+            }, 100);
+        });
+    </script>
+    {% endif %}
+    
+    {% block extra_js %}{% endblock %}
+
+    <!-- Sacred initialization prayers -->
+    <script>
+        // Sacred console blessing
+        console.log("🎯 FireGrid FO Simulation - Blessed by the Omnissiah");
+        console.log("🎯 Forward Observer Training System v2.0.0-FO");
+        console.log("🎯 Machine spirit initialized successfully");
+        
+        // Sacred error handler blessed by the Omnissiah
+        window.addEventListener('error', function(e) {
+            console.error('🚨 Machine spirit disturbance:', e.error);
+        });
+        
+        // Sacred MGRS coordinate formatter
+        window.formatMGRS = function(mgrsString) {
+            if (!mgrsString) return 'Unknown';
+            return mgrsString.replace(/(.{3})(.{2})(.*)/, '$1 $2 $3');
+        };
+        
+        // Sacred distance calculator
+        window.calculateDistance = function(coord1, coord2) {
+            const dx = coord1.x - coord2.x;
+            const dy = coord1.y - coord2.y;
+            return Math.sqrt(dx * dx + dy * dy);
+        };
+    </script>
+</body>
+</html>

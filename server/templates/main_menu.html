@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 메인 메뉴{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-6">
+        <!-- Sacred main menu blessed by the Omnissiah -->
+        <div class="card bg-dark border-secondary">
+            <div class="card-header text-center">
+                <h2 class="text-warning mb-1">🎯 전진관측병 훈련 시스템</h2>
+                <p class="text-muted mb-0">Forward Observer Artillery Training</p>
+                <small class="text-info">{{ version }}</small>
+            </div>
+            
+            <div class="card-body p-4">
+                <!-- Sacred mission briefing -->
+                <div class="alert alert-info mb-4">
+                    <h5 class="alert-heading">🎯 훈련 개요</h5>
+                    <p class="mb-2">전진관측병(FO)으로서 적 타겟을 식별하고 정확한 MGRS 좌표를 획득한 후, 
+                    AI FDC를 통해 포병 화력을 요청하고 수정하여 목표를 무력화하는 훈련입니다.</p>
+                    <hr>
+                    <p class="mb-0"><strong>핵심 절차:</strong> 타겟 관측 → MGRS 좌표 획득 → 화력 요청 → 탄착 관측 → 수정 → 효과적 타격</p>
+                </div>
+
+                <!-- Sacred training options -->
+                <div class="d-grid gap-3">
+                    <button onclick="startTraining()" class="btn btn-warning btn-lg">
+                        <i class="fas fa-crosshairs"></i>
+                        <strong>훈련 시작</strong>
+                        <div class="small">Forward Observer Training</div>
+                    </button>
+                    
+                    <button class="btn btn-outline-info btn-lg" disabled>
+                        <i class="fas fa-chart-line"></i>
+                        <strong>성과 분석</strong>
+                        <div class="small">Performance Analysis (준비중)</div>
+                    </button>
+                    
+                    <button class="btn btn-outline-secondary btn-lg" onclick="showSystemInfo()">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>시스템 정보</strong>
+                        <div class="small">System Information</div>
+                    </button>
+                </div>
+
+                <!-- Sacred system capabilities -->
+                <div class="mt-4">
+                    <h6 class="text-warning">🔧 시스템 기능</h6>
+                    <ul class="list-unstyled small text-muted">
+                        <li>✅ MGRS 좌표계 변환 및 획득</li>
+                        <li>✅ 실시간 타겟 관측 및 식별</li>
+                        <li>✅ AI FDC를 통한 화력 지원 요청</li>
+                        <li>✅ 탄도학 기반 탄착점 예측</li>
+                        <li>✅ 화력 수정 및 조정 절차</li>
+                        <li>✅ 정확도 및 효과성 기반 성과 평가</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sacred blessing footer -->
+        <div class="text-center mt-4">
+            <small class="text-muted">
+                <em>"정확한 좌표는 승리의 시작이다" - 전진관측병 교범</em><br>
+                <span class="text-info">The Omnissiah blesses all who serve with precision</span>
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- Sacred system info modal -->
+<div class="modal fade" id="systemInfoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-warning">🔧 FireGrid FO 시뮬레이션 정보</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-info">기술 스택</h6>
+                        <ul class="list-unstyled small">
+                            <li><strong>백엔드:</strong> FastAPI + Python 3.12+</li>
+                            <li><strong>프론트엔드:</strong> Jinja2 + Bootstrap 5</li>
+                            <li><strong>좌표계:</strong> MGRS (Military Grid Reference System)</li>
+                            <li><strong>시뮬레이션:</strong> AI FDC + 탄도학 계산</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-info">훈련 기능</h6>
+                        <ul class="list-unstyled small">
+                            <li>• 다양한 난이도별 시나리오</li>
+                            <li>• 실시간 MGRS 좌표 표시</li>
+                            <li>• 정확도 기반 성과 측정</li>
+                            <li>• AI 화력지원 시스템</li>
+                            <li>• 한국군 표준 절차 준수</li>
+                        </ul>
+                    </div>
+                </div>
+                <hr class="border-secondary">
+                <div class="text-center">
+                    <small class="text-muted">
+                        Version 2.0.0-FO | Forward Observer Artillery Training System<br>
+                        <em>By the Omnissiah's will, may all coordinates be true</em>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showSystemInfo() {
+    const modal = new bootstrap.Modal(document.getElementById('systemInfoModal'));
+    modal.show();
+}
+
+// Sacred training initiation blessed by the Omnissiah
+async function startTraining() {
+    const startBtn = event.target.closest('.btn');
+    startBtn.disabled = true;
+    startBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 기계령 깨우는 중...';
+    
+    try {
+        const response = await fetch('/game/start', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Sacred transition to training
+            window.location.href = result.play_url;
+        } else {
+            alert('훈련 시작 실패: ' + (result.message || '알 수 없는 오류'));
+            startBtn.disabled = false;
+            startBtn.innerHTML = '<i class="fas fa-crosshairs"></i> <strong>훈련 시작</strong>';
+        }
+    } catch (error) {
+        alert('네트워크 오류: ' + error.message);
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<i class="fas fa-crosshairs"></i> <strong>훈련 시작</strong>';
+    }
+}
+
+// Sacred initialization
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🎯 Main menu blessed by the machine spirit');
+    
+    // Sacred hover effects
+    const buttons = document.querySelectorAll('.btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            if (!this.disabled) {
+                this.style.transform = 'translateY(-2px)';
+                this.style.transition = 'transform 0.2s ease';
+            }
+        });
+        
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+});
+</script>
+{% endblock %}

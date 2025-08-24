@@ -1,0 +1,831 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 훈련 진행{% endblock %}
+
+{% block extra_css %}
+<style>
+    .game-interface {
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        border-radius: 8px;
+        padding: 1rem;
+    }
+    
+    .map-container {
+        position: relative;
+        background-color: #0a0a0a;
+        border: 2px solid var(--fo-accent);
+        border-radius: 8px;
+        min-height: 500px;
+        overflow: hidden;
+    }
+    
+    .tactical-display {
+        background: rgba(0, 0, 0, 0.8);
+        border: 1px solid var(--fo-secondary);
+        border-radius: 4px;
+        padding: 0.75rem;
+        font-family: 'Courier New', monospace;
+    }
+    
+    .target-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .fire-mission-panel {
+        background: rgba(255, 107, 53, 0.1);
+        border: 1px solid var(--fo-accent);
+        border-radius: 4px;
+        padding: 1rem;
+    }
+    
+    .coordinates-input {
+        font-family: 'Courier New', monospace;
+        background-color: rgba(0, 255, 0, 0.1);
+        border: 1px solid var(--mgrs-color);
+        color: var(--mgrs-color);
+    }
+    
+    .status-indicator {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+    }
+    
+    .status-active { background-color: #28a745; }
+    .status-pending { background-color: #ffc107; }
+    .status-completed { background-color: #dc3545; }
+
+    
+    @keyframes pulse-target {
+        0% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(255, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0); }
+    }
+    
+    .impact-marker {
+        position: absolute;
+        width: 15px;
+        height: 15px;
+        background: #ffff00;
+        border: 2px solid #000;
+        border-radius: 50%;
+        animation: impact-flash 3s ease-out;
+    }
+    
+    @keyframes impact-flash {
+        0% { transform: scale(0); opacity: 1; }
+        50% { transform: scale(2); opacity: 0.7; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid game-interface">
+    <!-- Sacred game header with session info -->
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center">
+                <h3 class="text-warning mb-0">🎯 {{ game_state.scenario_name }}</h3>
+                <span class="badge bg-info ms-3">세션: {{ game_state.session_id }}</span>
+                <span class="badge bg-warning ms-2">관측병: {{ game_state.observer_id }}</span>
+            </div>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="tactical-display">
+                <div class="text-warning">현재 점수: {{ game_state.current_score }}</div>
+                <div class="text-info small">시간: <span id="missionTimer">00:00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Sacred dual map display blessed by the Omnissiah -->
+        <div class="col-lg-8">
+            <!-- Sacred map view selector -->
+            <div class="row mb-2">
+                <div class="col text-center">
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check" name="mapView" id="satelliteView" checked autocomplete="off">
+                        <label class="btn btn-outline-warning btn-sm" for="satelliteView">위성 지도</label>
+                        
+                        <input type="radio" class="btn-check" name="mapView" id="streetView" autocomplete="off">
+                        <label class="btn btn-outline-warning btn-sm" for="streetView">스트리트 뷰</label>
+                        
+                        <input type="radio" class="btn-check" name="mapView" id="dualView" autocomplete="off">
+                        <label class="btn btn-outline-warning btn-sm" for="dualView">듀얼 뷰</label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sacred satellite map -->
+            <div class="card bg-dark border-secondary mb-2" id="satelliteCard">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="text-warning mb-0">🛰️ 위성 지도</h6>
+                    <span class="badge bg-success">MGRS 활성</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="map-container">
+                        <div id="satelliteMap" style="width: 100%; height: 400px;"></div>
+                        <div class="position-absolute top-0 end-0 m-2 tactical-display">
+                            <div class="small">위성뷰 좌표:</div>
+                            <div id="satCoords" class="mgrs-display">52S NL 00000 00000</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sacred street view -->
+            <div class="card bg-dark border-secondary" id="streetCard" style="display: none;">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="text-warning mb-0">🏙️ 스트리트 뷰</h6>
+                    <span class="badge bg-info">실시간 뷰</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="map-container">
+                        <div id="streetPanorama" style="width: 100%; height: 400px;"></div>
+                        <div class="position-absolute top-0 end-0 m-2 tactical-display">
+                            <div class="small">스트리트뷰 좌표:</div>
+                            <div id="streetCoords" class="mgrs-display">52S NL 00000 00000</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sacred control panel -->
+        <div class="col-lg-4">
+            <!-- Sacred target information -->
+            <div class="card bg-dark border-secondary mb-3">
+                <div class="card-header">
+                    <h6 class="text-warning mb-0">🎯 식별된 타겟</h6>
+                </div>
+                <div class="card-body target-list">
+                    {% for target in game_state.targets %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-2 mb-2">
+                        <div>
+                            <strong class="text-info">{{ target.id }}</strong>
+                            <div class="small text-muted">{{ target.type }} - {{ target.status }}</div>
+                            <div class="mgrs-display small">{{ target.mgrs }}</div>
+                        </div>
+                        <div>
+                            <span class="status-indicator status-{{ target.status.lower() }}"></span>
+                            <button class="btn btn-sm btn-outline-warning" 
+                                    onclick="selectTarget('{{ target.id }}', '{{ target.mgrs }}')">
+                                관측
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Sacred fire mission panel -->
+            <div class="card bg-dark border-secondary mb-3">
+                <div class="card-header">
+                    <h6 class="text-warning mb-0">🔥 화력 지원 요청</h6>
+                </div>
+                <div class="card-body fire-mission-panel">
+                    <form id="fireMissionForm">
+                        <div class="mb-3">
+                            <label class="form-label text-info">타겟 MGRS 좌표</label>
+                            <input type="text" class="form-control coordinates-input" 
+                                   id="targetCoords" placeholder="37S KR 12345 67890"
+                                   pattern="[0-9A-Z\s]+" maxlength="15">
+                            <small class="text-muted">지도 클릭 또는 직접 입력</small>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label text-info">임무 유형</label>
+                                <select class="form-select" id="missionType">
+                                    <option value="adjust_fire">조정사격</option>
+                                    <option value="fire_for_effect">효과사격</option>
+                                    <option value="suppress">제압사격</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-info">탄종</label>
+                                <select class="form-select" id="ammoType">
+                                    <option value="he">고폭탄(HE)</option>
+                                    <option value="smoke">연막탄</option>
+                                    <option value="illum">조명탄</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-info">요청 발수</label>
+                            <input type="number" class="form-control" id="roundsRequested" 
+                                   value="1" min="1" max="10">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-warning w-100">
+                            <i class="fas fa-crosshairs"></i> 화력 요청 전송
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sacred mission status -->
+            <div class="card bg-dark border-secondary">
+                <div class="card-header">
+                    <h6 class="text-warning mb-0">📊 임무 현황</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center g-3" id="missionStatus">
+                        <div class="col-4">
+                            <div class="text-muted small">관측 완료</div>
+                            <div class="text-success h5" id="observationsCount">0</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">화력 임무</div>
+                            <div class="text-warning h5" id="missionsCount">0</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">수정 횟수</div>
+                            <div class="text-danger h5" id="adjustmentsCount">0</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sacred objectives checklist -->
+                    <hr class="border-secondary">
+                    <h6 class="text-info">작전 목표</h6>
+                    <div id="objectivesList">
+                        {% for objective in game_state.objectives %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="obj{{ loop.index }}">
+                            <label class="form-check-label small text-light" for="obj{{ loop.index }}">
+                                {{ objective }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sacred mission activity log -->
+<div class="container-fluid mt-4">
+    <div class="card bg-dark border-secondary">
+        <div class="card-header">
+            <h6 class="text-warning mb-0">📝 작전 기록</h6>
+        </div>
+        <div class="card-body">
+            <div id="activityLog" class="tactical-display" style="height: 200px; overflow-y: auto;">
+                <div class="text-success">[시작] 훈련 세션 시작 - {{ game_state.scenario_name }}</div>
+                <div class="text-info">[배치] 관측병 {{ game_state.observer_id }} 배치 완료</div>
+                <div class="text-warning">[정찰] {{ game_state.targets|length }}개 타겟 식별됨</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Sacred game interface variables
+let sessionId = '{{ game_state.session_id }}';
+let currentTargets = {{ game_state.targets | tojson }};
+let selectedTarget = null;
+let missionStartTime = Date.now();
+
+// Sacred game initialization
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🎯 Game interface blessed by the machine spirit');
+    initializeGameInterface();
+    startMissionTimer();
+    // setupMapInteractions will be called after Google Maps initialization
+});
+
+// Sacred mission timer
+function startMissionTimer() {
+    setInterval(() => {
+        const elapsed = Math.floor((Date.now() - missionStartTime) / 1000);
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+        document.getElementById('missionTimer').textContent = 
+            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }, 1000);
+}
+
+// Sacred dual map interactions - handled by individual map click handlers
+
+// Sacred target selection
+function selectTarget(targetId, mgrs) {
+    selectedTarget = { id: targetId, mgrs: mgrs };
+    document.getElementById('targetCoords').value = mgrs;
+    
+    // Sacred marker selection visual feedback
+    targetMarkers.forEach(marker => {
+        const defaultIcon = {
+            url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+                <svg width="20" height="20" viewBox="0 0 20 20">
+                    <circle cx="10" cy="10" r="8" fill="#ff4444" stroke="#fff" stroke-width="2"/>
+                    <circle cx="10" cy="10" r="2" fill="#fff"/>
+                </svg>
+            `),
+            scaledSize: new google.maps.Size(20, 20),
+            anchor: new google.maps.Point(10, 10)
+        };
+        marker.setIcon(defaultIcon);
+    });
+    
+    // Highlight selected marker
+    const selectedMarker = targetMarkers.find(marker => 
+        marker.getTitle().includes(targetId)
+    );
+    if (selectedMarker) {
+        const selectedIcon = {
+            url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+                <svg width="24" height="24" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" fill="#ff4444" stroke="#ffff00" stroke-width="3"/>
+                    <circle cx="12" cy="12" r="3" fill="#fff"/>
+                </svg>
+            `),
+            scaledSize: new google.maps.Size(24, 24),
+            anchor: new google.maps.Point(12, 12)
+        };
+        selectedMarker.setIcon(selectedIcon);
+    }
+    
+    logActivity('warning', `타겟 ${targetId} 선택됨 - ${mgrs}`);
+}
+
+// Sacred fire mission submission
+document.getElementById('fireMissionForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        target_mgrs: document.getElementById('targetCoords').value,
+        mission_type: document.getElementById('missionType').value,
+        ammo_type: document.getElementById('ammoType').value,
+        rounds: parseInt(document.getElementById('roundsRequested').value)
+    };
+    
+    if (!formData.target_mgrs.trim()) {
+        alert('타겟 좌표를 입력하거나 지도에서 선택하세요.');
+        return;
+    }
+    
+    try {
+        logActivity('info', `화력 요청 전송 중... ${formData.target_mgrs}`);
+        
+        const response = await fetch(`/api/session/${sessionId}/fire_mission`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            logActivity('success', `화력 임무 ${result.mission_id} - TOF: ${result.time_of_flight}초`);
+            
+            // Sacred impact simulation after time of flight
+            setTimeout(() => {
+                getImpactResult(result.mission_id);
+            }, result.time_of_flight * 1000);
+            
+            updateMissionCounts();
+        } else {
+            logActivity('error', `화력 요청 실패: ${result.message || '알 수 없는 오류'}`);
+        }
+    } catch (error) {
+        logActivity('error', `통신 오류: ${error.message}`);
+    }
+});
+
+// Sacred impact result retrieval
+async function getImpactResult(missionId) {
+    try {
+        const response = await fetch(`/api/session/${sessionId}/impact/${missionId}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            const impact = result.impact;
+            logActivity('warning', `임무 ${missionId} 탄착: ${impact.actual_mgrs} (오차 ${impact.error_meters}m)`);
+            logActivity(impact.effect === 'NO EFFECT' ? 'error' : 'success', `효과: ${impact.effect}`);
+            
+            // Sacred visual impact marker
+            showImpactMarker(impact.actual_mgrs);
+            updateScore();
+        }
+    } catch (error) {
+        logActivity('error', `탄착 정보 수신 실패: ${error.message}`);
+    }
+}
+
+// Sacred utility functions
+function pixelToMGRS(x, y) {
+    // Sacred simplified conversion for demo
+    const gridX = Math.floor(x / 10) + 12345;
+    const gridY = Math.floor(y / 10) + 67890;
+    return `37S KR ${gridX.toString().padStart(5, '0')} ${gridY.toString().padStart(5, '0')}`;
+}
+
+// Sacred MGRS to Lat/Lng conversion for Korea (UTM Zone 52N)
+function mgrsToLatLng(mgrsString) {
+    // Sacred parsing of MGRS coordinate string
+    const match = mgrsString.match(/(\d{2})([A-Z])([A-Z]{2})\s*(\d{5})\s*(\d{5})/);
+    if (!match) {
+        console.error('Invalid MGRS format:', mgrsString);
+        return { lat: 37.5665, lng: 126.9780 }; // Seoul fallback
+    }
+    
+    const [, zone, latBand, gridSquare, easting, northing] = match;
+    
+    // Sacred UTM Zone 52N conversion for Korean Peninsula
+    const utmZone = parseInt(zone);
+    const utmEasting = parseInt(easting) + 100000; // Add grid square offset
+    const utmNorthing = parseInt(northing) + 4000000; // Add grid square offset
+    
+    // Sacred approximate conversion (suitable for Korea region)
+    const centralMeridian = (utmZone - 1) * 6 - 177; // UTM central meridian
+    const lat = (utmNorthing - 4000000) / 111320 + 36; // Approximate lat for Korea
+    const lng = (utmEasting - 500000) / (111320 * Math.cos(lat * Math.PI / 180)) + centralMeridian;
+    
+    return { lat: lat, lng: lng };
+}
+
+// Sacred Lat/Lng to MGRS conversion for Korea (UTM Zone 52N)
+function latLngToMGRS(lat, lng) {
+    // Sacred approximate conversion for Korean Peninsula
+    const utmZone = 52; // Korea is in UTM Zone 52N
+    const centralMeridian = (utmZone - 1) * 6 - 177;
+    
+    // Sacred UTM conversion
+    const utmEasting = (lng - centralMeridian) * 111320 * Math.cos(lat * Math.PI / 180) + 500000;
+    const utmNorthing = (lat - 36) * 111320 + 4000000;
+    
+    // Sacred MGRS grid square approximation
+    const easting = Math.floor(utmEasting - 100000);
+    const northing = Math.floor(utmNorthing - 4000000);
+    
+    // Sacred MGRS formatting (using standard Korean grid)
+    const eastingStr = easting.toString().padStart(5, '0');
+    const northingStr = northing.toString().padStart(5, '0');
+    
+    return `52S NL ${eastingStr} ${northingStr}`;
+}
+
+function showImpactMarker(mgrsCoord) {
+    if (satelliteMapInstance) {
+        const position = mgrsToLatLng(mgrsCoord);
+        const impactIcon = {
+            url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+                <svg width="16" height="16" viewBox="0 0 16 16">
+                    <circle cx="8" cy="8" r="6" fill="#ffff00" stroke="#000" stroke-width="2"/>
+                    <text x="8" y="11" text-anchor="middle" font-size="8" fill="#000">X</text>
+                </svg>
+            `),
+            scaledSize: new google.maps.Size(16, 16),
+            anchor: new google.maps.Point(8, 8)
+        };
+        
+        const impactMarker = new google.maps.Marker({
+            position: position,
+            map: satelliteMapInstance,
+            title: `탄착점: ${mgrsCoord}`,
+            icon: impactIcon,
+            animation: google.maps.Animation.DROP
+        });
+        
+        setTimeout(() => impactMarker.setMap(null), 5000);
+    } else {
+        logActivity('error', '위성 지도가 초기화되지 않음');
+    }
+}
+
+function logActivity(type, message) {
+    const log = document.getElementById('activityLog');
+    const timestamp = new Date().toLocaleTimeString('ko-KR');
+    const colorClass = {
+        'info': 'text-info',
+        'success': 'text-success', 
+        'warning': 'text-warning',
+        'error': 'text-danger'
+    }[type] || 'text-light';
+    
+    const entry = document.createElement('div');
+    entry.className = colorClass;
+    entry.textContent = `[${timestamp}] ${message}`;
+    
+    log.appendChild(entry);
+    log.scrollTop = log.scrollHeight;
+}
+
+async function updateScore() {
+    try {
+        const response = await fetch(`/api/session/${sessionId}/score`);
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('currentScore').textContent = result.scores.total_score;
+        }
+    } catch (error) {
+        console.error('Score update failed:', error);
+    }
+}
+
+function updateMissionCounts() {
+    // Sacred mission statistics update
+    fetch(`/api/session/${sessionId}/status`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                document.getElementById('observationsCount').textContent = result.session.observations_count;
+                document.getElementById('missionsCount').textContent = result.session.missions_count;
+            }
+        })
+        .catch(error => console.error('Status update failed:', error));
+}
+
+function centerMap() {
+    logActivity('info', '지도 중앙 정렬 완료');
+}
+
+function initializeGameInterface() {
+    logActivity('success', '게임 인터페이스 초기화 완료');
+    logActivity('info', 'The Omnissiah guides our aim!');
+    
+    // Sacred fallback for immediate dual map initialization
+    if (window.google && window.google.maps) {
+        initializeDualMaps();
+    } else {
+        logActivity('info', 'Google Maps API 로딩 대기 중...');
+    }
+}
+
+// Sacred dual map instances blessed by the machine spirit
+let satelliteMapInstance = null;
+let streetViewInstance = null;
+let targetMarkers = [];
+let streetViewMarkers = [];
+let currentMapMode = 'satellite';
+
+function initializeDualMaps() {
+    // Sacred dual map initialization blessed by the Omnissiah
+    if (window.google && window.google.maps) {
+        try {
+            const seoulCenter = { lat: 37.5665, lng: 126.9780 };
+            
+            // Sacred satellite map initialization
+            const satelliteElement = document.getElementById('satelliteMap');
+            if (satelliteElement) {
+                satelliteMapInstance = new google.maps.Map(satelliteElement, {
+                    center: seoulCenter,
+                    zoom: 16,
+                    mapTypeId: 'satellite',
+                    streetViewControl: false,
+                    fullscreenControl: true,
+                    mapTypeControl: true,
+                    zoomControl: true
+                });
+                
+                // Sacred satellite map click handler
+                satelliteMapInstance.addListener('click', function(event) {
+                    handleMapClick(event, 'satellite');
+                });
+                
+                // Sacred satellite map center change listener for synchronization
+                satelliteMapInstance.addListener('center_changed', function() {
+                    synchronizeStreetViewPosition();
+                });
+                
+                // Sacred coordinate display update listener
+                satelliteMapInstance.addListener('center_changed', function() {
+                    updateCoordinateDisplays();
+                });
+            }
+            
+            // Sacred street view initialization
+            const streetElement = document.getElementById('streetPanorama');
+            if (streetElement) {
+                streetViewInstance = new google.maps.StreetViewPanorama(streetElement, {
+                    position: seoulCenter,
+                    pov: { heading: 0, pitch: 0 },
+                    zoom: 1,
+                    addressControl: false,
+                    linksControl: true,
+                    panControl: true,
+                    enableCloseButton: false
+                });
+                
+                // Sacred street view click handler
+                streetViewInstance.addListener('click', function(event) {
+                    if (event && event.latLng) {
+                        handleMapClick(event, 'street');
+                    }
+                });
+                
+                // Sacred street view position change listener for synchronization
+                streetViewInstance.addListener('position_changed', function() {
+                    synchronizeSatelliteMapPosition();
+                });
+            }
+            
+            // Sacred target markers for both views
+            addTargetMarkersToBoth();
+            setupMapViewControls();
+            setupMapSynchronization();
+            
+            logActivity('success', '🗺️ 듀얼 맵 초기화 완료 - Machine spirits blessed');
+            logActivity('info', '🔄 맵 동기화 시스템 활성화됨');
+            
+        } catch (error) {
+            logActivity('error', `듀얼 맵 초기화 오류: ${error.message}`);
+        }
+    } else {
+        logActivity('error', 'Google Maps API 로드 실패');
+    }
+}
+
+// Sacred dual view functions blessed by machine spirit
+function addTargetMarkersToBoth() {
+    // Clear existing markers
+    clearAllMarkers();
+    
+    currentTargets.forEach(target => {
+        try {
+            const position = mgrsToLatLng(target.mgrs);
+            addTargetMarkerToMaps(target, position);
+        } catch (error) {
+            logActivity('error', `타겟 ${target.id} 마커 실패: ${error.message}`);
+        }
+    });
+}
+
+function addTargetMarkerToMaps(target, position) {
+    // Sacred marker icon
+    const markerIcon = {
+        url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+            <svg width="20" height="20" viewBox="0 0 20 20">
+                <circle cx="10" cy="10" r="8" fill="#ff4444" stroke="#fff" stroke-width="2"/>
+                <circle cx="10" cy="10" r="2" fill="#fff"/>
+            </svg>
+        `),
+        scaledSize: new google.maps.Size(20, 20),
+        anchor: new google.maps.Point(10, 10)
+    };
+    
+    // Add to satellite map
+    if (satelliteMapInstance) {
+        const satMarker = new google.maps.Marker({
+            position: position,
+            map: satelliteMapInstance,
+            title: `타겟 ${target.id}: ${target.type}`,
+            icon: markerIcon
+        });
+        satMarker.addListener('click', () => selectTarget(target.id, target.mgrs));
+        targetMarkers.push(satMarker);
+    }
+    
+    // Add to street view (as overlay)
+    if (streetViewInstance) {
+        // Street view markers require different handling
+        // This is simplified - in full implementation would use custom overlays
+    }
+}
+
+function clearAllMarkers() {
+    targetMarkers.forEach(marker => marker.setMap(null));
+    streetViewMarkers.forEach(marker => marker.setMap(null));
+    targetMarkers = [];
+    streetViewMarkers = [];
+}
+
+function setupMapViewControls() {
+    // Sacred view switching controls
+    document.getElementById('satelliteView').addEventListener('change', () => showSatelliteOnly());
+    document.getElementById('streetView').addEventListener('change', () => showStreetViewOnly());
+    document.getElementById('dualView').addEventListener('change', () => showDualView());
+}
+
+function showSatelliteOnly() {
+    document.getElementById('satelliteCard').style.display = 'block';
+    document.getElementById('streetCard').style.display = 'none';
+    currentMapMode = 'satellite';
+}
+
+function showStreetViewOnly() {
+    document.getElementById('satelliteCard').style.display = 'none';
+    document.getElementById('streetCard').style.display = 'block';
+    currentMapMode = 'street';
+}
+
+function showDualView() {
+    document.getElementById('satelliteCard').style.display = 'block';
+    document.getElementById('streetCard').style.display = 'block';
+    currentMapMode = 'dual';
+}
+
+function handleMapClick(event, mapType) {
+    const lat = event.latLng.lat();
+    const lng = event.latLng.lng();
+    const mgrsCoord = latLngToMGRS(lat, lng);
+    document.getElementById('targetCoords').value = mgrsCoord;
+    logActivity('info', `좌표 선택: ${mgrsCoord} (${mapType})`);
+}
+
+// Sacred map synchronization functions blessed by the machine spirit
+let isUpdatingSatellite = false;
+let isUpdatingStreetView = false;
+
+function synchronizeStreetViewPosition() {
+    if (isUpdatingSatellite || !satelliteMapInstance || !streetViewInstance) return;
+    
+    try {
+        isUpdatingStreetView = true;
+        const center = satelliteMapInstance.getCenter();
+        if (center) {
+            streetViewInstance.setPosition(center);
+            logActivity('info', `🔄 스트리트뷰 위치 동기화: ${center.lat().toFixed(6)}, ${center.lng().toFixed(6)}`);
+        }
+    } catch (error) {
+        logActivity('error', `스트리트뷰 동기화 실패: ${error.message}`);
+    } finally {
+        setTimeout(() => { isUpdatingStreetView = false; }, 100);
+    }
+}
+
+function synchronizeSatelliteMapPosition() {
+    if (isUpdatingStreetView || !satelliteMapInstance || !streetViewInstance) return;
+    
+    try {
+        isUpdatingSatellite = true;
+        const position = streetViewInstance.getPosition();
+        if (position) {
+            satelliteMapInstance.setCenter(position);
+            logActivity('info', `🔄 위성지도 위치 동기화: ${position.lat().toFixed(6)}, ${position.lng().toFixed(6)}`);
+        }
+    } catch (error) {
+        logActivity('error', `위성지도 동기화 실패: ${error.message}`);
+    } finally {
+        setTimeout(() => { isUpdatingSatellite = false; }, 100);
+    }
+}
+
+function updateCoordinateDisplays() {
+    try {
+        // Sacred satellite map coordinate display
+        if (satelliteMapInstance) {
+            const satCenter = satelliteMapInstance.getCenter();
+            if (satCenter) {
+                const satMgrs = latLngToMGRS(satCenter.lat(), satCenter.lng());
+                document.getElementById('satCoords').textContent = satMgrs;
+            }
+        }
+        
+        // Sacred street view coordinate display
+        if (streetViewInstance) {
+            const streetPos = streetViewInstance.getPosition();
+            if (streetPos) {
+                const streetMgrs = latLngToMGRS(streetPos.lat(), streetPos.lng());
+                document.getElementById('streetCoords').textContent = streetMgrs;
+            }
+        }
+    } catch (error) {
+        console.error('Coordinate display update failed:', error);
+    }
+}
+
+function setupMapSynchronization() {
+    // Sacred additional synchronization setup
+    if (streetViewInstance) {
+        // Sacred street view POV change listener
+        streetViewInstance.addListener('pov_changed', function() {
+            updateCoordinateDisplays();
+        });
+        
+        // Sacred street view position change listener for coordinate updates
+        streetViewInstance.addListener('position_changed', function() {
+            updateCoordinateDisplays();
+        });
+    }
+    
+    // Sacred initial coordinate display update
+    setTimeout(updateCoordinateDisplays, 1000);
+    logActivity('success', '🎯 맵 동기화 리스너 설정 완료');
+}
+
+// Sacred event listeners for dual map system
+document.addEventListener('googleMapsLoaded', function() {
+    logActivity('success', '🗺️ Google Maps API 로드 완료');
+    initializeDualMaps();
+});
+
+document.addEventListener('googleMapsError', function() {
+    logActivity('error', '🚨 Google Maps API 로드 실패');
+    const satElement = document.getElementById('satelliteMap');
+    const streetElement = document.getElementById('streetPanorama');
+    if (satElement) satElement.innerHTML = '<div class="text-danger p-3">API 로드 실패</div>';
+    if (streetElement) streetElement.innerHTML = '<div class="text-danger p-3">API 로드 실패</div>';
+});
+</script>
+{% endblock %}

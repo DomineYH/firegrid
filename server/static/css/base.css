@@ -1,0 +1,200 @@
+/**
+ * Sacred Base Stylesheet for FireGrid FO Simulation
+ * Blessed by the Omnissiah for consistent styling across the realm
+ */
+
+/* Sacred reset and normalization */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+body {
+    font-family: 'Courier New', 'Monaco', 'Consolas', monospace;
+    background-color: var(--fo-background, #1a1a1a);
+    color: var(--fo-text, #e0e0e0);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* Sacred navigation and header elements */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+/* Sacred buttons blessed by machine precision */
+.btn-primary {
+    background-color: var(--fo-primary, #2c5530);
+    border-color: var(--fo-primary, #2c5530);
+    color: white;
+}
+
+.btn-primary:hover, .btn-primary:focus {
+    background-color: var(--fo-secondary, #4a7c59);
+    border-color: var(--fo-secondary, #4a7c59);
+}
+
+.btn-secondary {
+    background-color: var(--fo-secondary, #4a7c59);
+    border-color: var(--fo-secondary, #4a7c59);
+    color: white;
+}
+
+.btn-danger {
+    background-color: var(--fo-accent, #ff6b35);
+    border-color: var(--fo-accent, #ff6b35);
+}
+
+/* Sacred cards and containers */
+.card {
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--fo-text, #e0e0e0);
+}
+
+.card-header {
+    background-color: rgba(44, 85, 48, 0.3);
+    border-bottom: 1px solid var(--fo-primary, #2c5530);
+}
+
+/* Sacred form elements */
+.form-control {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--fo-text, #e0e0e0);
+}
+
+.form-control:focus {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-color: var(--fo-primary, #2c5530);
+    box-shadow: 0 0 0 0.2rem rgba(44, 85, 48, 0.25);
+    color: var(--fo-text, #e0e0e0);
+}
+
+.form-label {
+    color: var(--fo-text, #e0e0e0);
+    font-weight: 600;
+}
+
+/* Sacred alerts */
+.alert-info {
+    background-color: rgba(74, 124, 89, 0.2);
+    border-color: var(--fo-secondary, #4a7c59);
+    color: var(--fo-text, #e0e0e0);
+}
+
+.alert-success {
+    background-color: rgba(40, 167, 69, 0.2);
+    border-color: #28a745;
+    color: #d4edda;
+}
+
+.alert-warning {
+    background-color: rgba(255, 193, 7, 0.2);
+    border-color: #ffc107;
+    color: #fff3cd;
+}
+
+.alert-danger {
+    background-color: rgba(255, 107, 53, 0.2);
+    border-color: var(--fo-accent, #ff6b35);
+    color: #f8d7da;
+}
+
+/* Sacred tables */
+.table {
+    color: var(--fo-text, #e0e0e0);
+}
+
+.table-dark {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+/* Sacred responsive design */
+@media (max-width: 768px) {
+    body {
+        font-size: 14px;
+    }
+    
+    .container-fluid {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    
+    .btn {
+        font-size: 0.9rem;
+        padding: 0.5rem 1rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .fo-header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .fo-header p {
+        font-size: 0.9rem;
+    }
+}
+
+/* Sacred utility classes */
+.text-mgrs {
+    color: var(--mgrs-color, #00ff00);
+    font-family: 'Courier New', monospace;
+}
+
+.text-target {
+    color: var(--target-color, #ff4444);
+    font-weight: bold;
+}
+
+.text-accent {
+    color: var(--fo-accent, #ff6b35);
+}
+
+.bg-sacred {
+    background: linear-gradient(45deg, 
+        var(--fo-primary, #2c5530), 
+        var(--fo-secondary, #4a7c59)
+    );
+}
+
+/* Sacred loading states */
+.loading-spinner {
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid transparent;
+    border-top: 2px solid var(--fo-accent, #ff6b35);
+    border-radius: 50%;
+    animation: sacred-spin 1s linear infinite;
+}
+
+@keyframes sacred-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Sacred scrollbars */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: var(--fo-secondary, #4a7c59);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--fo-primary, #2c5530);
+}

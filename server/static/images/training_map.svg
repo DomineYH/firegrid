@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="2048" height="1536" xmlns="http://www.w3.org/2000/svg">
+  <!-- Sacred tactical map background -->
+  <rect width="2048" height="1536" fill="#1a1a1a"/>
+  
+  <!-- Sacred grid lines for tactical positioning -->
+  <defs>
+    <pattern id="grid" width="102.4" height="102.4" patternUnits="userSpaceOnUse">
+      <path d="M 102.4 0 L 0 0 0 102.4" fill="none" stroke="#2c5530" stroke-width="1"/>
+    </pattern>
+    <pattern id="majorGrid" width="512" height="512" patternUnits="userSpaceOnUse">
+      <path d="M 512 0 L 0 0 0 512" fill="none" stroke="#4a7c59" stroke-width="2"/>
+    </pattern>
+  </defs>
+  
+  <!-- Apply grid patterns -->
+  <rect width="2048" height="1536" fill="url(#grid)"/>
+  <rect width="2048" height="1536" fill="url(#majorGrid)"/>
+  
+  <!-- Sacred center crosshairs -->
+  <line x1="1024" y1="0" x2="1024" y2="1536" stroke="#ff6b35" stroke-width="2" opacity="0.5"/>
+  <line x1="0" y1="768" x2="2048" y2="768" stroke="#ff6b35" stroke-width="2" opacity="0.5"/>
+  
+  <!-- Sacred tactical zones overlay -->
+  <circle cx="1024" cy="768" r="300" fill="none" stroke="#4a7c59" stroke-width="2" opacity="0.3"/>
+  <circle cx="1024" cy="768" r="600" fill="none" stroke="#2c5530" stroke-width="1" opacity="0.3"/>
+  
+  <!-- Sacred text overlay -->
+  <text x="1024" y="50" font-family="Courier New" font-size="24" fill="#4a7c59" text-anchor="middle">ROK TRAINING AREA ALPHA</text>
+  <text x="1024" y="80" font-family="Courier New" font-size="16" fill="#4a7c59" text-anchor="middle">2048 x 1536 - Grid: 100m - Origin: (1024, 768)</text>
+  
+  <!-- Corner markers -->
+  <circle cx="50" cy="50" r="10" fill="#ff6b35" opacity="0.7"/>
+  <circle cx="1998" cy="50" r="10" fill="#ff6b35" opacity="0.7"/>
+  <circle cx="50" cy="1486" r="10" fill="#ff6b35" opacity="0.7"/>
+  <circle cx="1998" cy="1486" r="10" fill="#ff6b35" opacity="0.7"/>
+</svg>
